@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>GC Wallet</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #ffc0cb;
+            text-align: center;
+            padding: 20px;
+        }
+        input, button {
+            padding: 10px;
+            margin: 5px;
+            width: 80%;
+            font-size: 16px;
+        }
+        button {
+            background: green;
+            color: white;
+            border: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<h2>Global Currency (GC)</h2>
+
+<h1 id="balance">0 GC</h1>
+
+<input id="receiver" placeholder="Receiver Address"><br>
+<input id="amount" placeholder="Amount"><br>
+
+<button onclick="send()">Send</button>
+
+<script>
+let OWNER = "your_wallet_address";
+
+function getBalance() {
+    let bal = localStorage.getItem("balance") || 100; // starting coins
+    document.getElementById("balance").innerText = bal + " GC";
+}
+
+function send() {
+    let amount = parseInt(document.getElementById("amount").value);
+
+    let bal = parseInt(localStorage.getItem("balance") || 100);
+
+    if (amount > bal) {
+        alert("Insufficient balance");
+        return;
+    }
+
+    bal -= amount;
+    localStorage.setItem("balance", bal);
+
+    getBalance();
+    alert("Transaction Sent 🚀");
+}
+
+getBalance();
+</script>
+
+</body>
+</html>
