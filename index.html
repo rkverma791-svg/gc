@@ -1,65 +1,116 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>GC Wallet</title>
-    <style>
-        body {
-            font-family: Arial;
-            background: #ffc0cb;
-            text-align: center;
-            padding: 20px;
-        }
-        input, button {
-            padding: 10px;
-            margin: 5px;
-            width: 80%;
-            font-size: 16px;
-        }
-        button {
-            background: green;
-            color: white;
-            border: none;
-        }
-    </style>
+<title>GC Wallet</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+
+<style>
+body {
+    font-family: Arial;
+    background: #ffc0cb;
+    text-align: center;
+    padding: 20px;
+}
+input, button {
+    padding: 10px;
+    margin: 5px;
+    width: 85%;
+    font-size: 16px;
+}
+button {
+    background: green;
+    color: white;
+    border: none;
+}
+</style>
 </head>
 
 <body>
 
 <h2>Global Currency (GC)</h2>
-
-<h1 id="balance">0 GC</h1>
+<h1 id="balance">Loading...</h1>
 
 <input id="receiver" placeholder="Receiver Address"><br>
-<input id="amount" placeholder="Amount"><br>
+<button onclick="pasteReceiver()">Paste</button><br>
 
+<input id="amount" placeholder="Amount"><br>
 <button onclick="send()">Send</button>
 
-<script>
-let OWNER = "your_wallet_address";
+<h3>Your Wallet QR</h3>
+<canvas id="qrcode"></canvas>
 
-function getBalance() {
-    let bal = localStorage.getItem("balance") || 100; // starting coins
-    document.getElementById("balance").innerText = bal + " GC";
+<p id="owner"></p>
+<button onclick="copyOwner()">Copy Address</button>
+
+<script>
+
+let API = "https://gc-backend-tazz.onrender.com"; // 🔥 your backend
+let OWNER = "1454d2717559abd53c81fb39d2d1e7bf24c6842301e8e4b99439cee68fe9ba1e";
+
+// ---------------- BALANCE ----------------
+function updateBalance() {
+    fetch(API + "/balance/" + OWNER)
+    .then(res => res.json())
+    .then(data => {
+        document.getElementById("balance").innerText = data.balance + " GC";
+    })
+    .catch(() => {
+        document.getElementById("balance").innerText = "Server Error";
+    });
 }
 
+// ---------------- SEND ----------------
 function send() {
+    let receiver = document.getElementById("receiver").value.trim();
     let amount = parseInt(document.getElementById("amount").value);
 
-    let bal = parseInt(localStorage.getItem("balance") || 100);
-
-    if (amount > bal) {
-        alert("Insufficient balance");
+    if (!receiver || !amount) {
+        alert("Enter receiver & amount");
         return;
     }
 
-    bal -= amount;
-    localStorage.setItem("balance", bal);
-
-    getBalance();
-    alert("Transaction Sent 🚀");
+    fetch(API + "/send", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            sender: OWNER,
+            receiver: receiver,
+            amount: amount
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        alert(data.msg);
+        updateBalance();
+    })
+    .catch(() => alert("Server error"));
 }
 
-getBalance();
+// ---------------- COPY ----------------
+function copyOwner() {
+    navigator.clipboard.writeText(OWNER);
+    alert("Copied");
+}
+
+// ---------------- PASTE ----------------
+function pasteReceiver() {
+    navigator.clipboard.readText().then(text => {
+        document.getElementById("receiver").value = text;
+        updateQR(text);
+    });
+}
+
+// ---------------- QR ----------------
+function updateQR(data = OWNER) {
+    QRCode.toCanvas(document.getElementById("qrcode"), data);
+}
+
+// ---------------- INIT ----------------
+document.getElementById("owner").innerText = OWNER;
+updateBalance();
+updateQR();
+
 </script>
 
 </body>
