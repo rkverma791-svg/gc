@@ -67,19 +67,21 @@
     <script>
 
         const API = "https://gc-backend-tazz.onrender.com";
-
         const OWNER = "1454d2717559abd53c81fb39d2d1e7bf24c6842301e8e4b99439cee68fe9ba1e";
 
         document.getElementById("owner").innerText = OWNER;
 
-        // QR generate
+        // QR
         document.getElementById("qr").src =
             "https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=" + OWNER;
 
-        // Load Balance
+        // 🔥 LOAD BALANCE
         async function loadBalance() {
             try {
                 let res = await fetch(API + "/chain");
+
+                if (!res.ok) throw new Error("API error");
+
                 let data = await res.json();
 
                 let balance = 0;
@@ -97,11 +99,11 @@
 
             } catch (e) {
                 document.getElementById("balance").innerText = "Server Error";
-                console.log(e);
+                console.log("Balance Error:", e);
             }
         }
 
-        // Send Transaction (FIXED)
+        // 🔥 SEND TRANSACTION (FULL FIXED)
         async function send() {
             let receiver = document.getElementById("receiver").value;
             let amount = parseInt(document.getElementById("amount").value);
@@ -124,7 +126,11 @@
                     })
                 });
 
-                let data = await res.json();
+                if (!res.ok) throw new Error("Send failed");
+
+                // 🔥 Safe read (JSON crash avoid)
+                let text = await res.text();
+                console.log("Response:", text);
 
                 alert("Transaction Successful");
 
@@ -132,24 +138,30 @@
 
             } catch (e) {
                 alert("Server Error");
-                console.log(e);
+                console.log("Send Error:", e);
             }
         }
 
-        // Copy Address
+        // Copy
         function copyAddress() {
             navigator.clipboard.writeText(OWNER);
             alert("Address Copied");
         }
 
-        // Paste Address
+        // Paste
         async function paste() {
-            let text = await navigator.clipboard.readText();
-            document.getElementById("receiver").value = text;
+            try {
+                let text = await navigator.clipboard.readText();
+                document.getElementById("receiver").value = text;
+            } catch {
+                alert("Clipboard blocked");
+            }
         }
 
         // Auto load
-        window.onload = loadBalance;
+        window.onload = function() {
+            loadBalance();
+        };
 
     </script>
 
