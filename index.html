@@ -1,117 +1,157 @@
 <!DOCTYPE html>
 <html>
 <head>
-<title>GC Wallet</title>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+    <title>GC Wallet</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
 
-<style>
-body {
-    font-family: Arial;
-    background: #ffc0cb;
-    text-align: center;
-    padding: 20px;
-}
-input, button {
-    padding: 10px;
-    margin: 5px;
-    width: 85%;
-    font-size: 16px;
-}
-button {
-    background: green;
-    color: white;
-    border: none;
-}
-</style>
+    <style>
+        body {
+            background-color: #ffc0cb;
+            font-family: Arial;
+            text-align: center;
+        }
+
+        h1 {
+            margin-top: 20px;
+        }
+
+        #balance {
+            font-size: 30px;
+            font-weight: bold;
+            margin: 10px;
+        }
+
+        input {
+            width: 90%;
+            padding: 10px;
+            margin: 5px;
+            font-size: 16px;
+        }
+
+        button {
+            width: 90%;
+            padding: 12px;
+            margin: 5px;
+            background: green;
+            color: white;
+            border: none;
+            font-size: 16px;
+        }
+
+        img {
+            margin-top: 10px;
+        }
+    </style>
 </head>
 
 <body>
 
-<h2>Global Currency (GC)</h2>
-<h1 id="balance">Loading...</h1>
+    <h1>Global Currency (GC)</h1>
 
-<input id="receiver" placeholder="Receiver Address"><br>
-<button onclick="pasteReceiver()">Paste</button><br>
+    <div id="balance">Loading...</div>
 
-<input id="amount" placeholder="Amount"><br>
-<button onclick="send()">Send</button>
+    <input id="receiver" placeholder="Receiver Address">
+    <button onclick="paste()">Paste</button>
 
-<h3>Your Wallet QR</h3>
-<canvas id="qrcode"></canvas>
+    <input id="amount" placeholder="Amount">
+    <button onclick="send()">Send</button>
 
-<p id="owner"></p>
-<button onclick="copyOwner()">Copy Address</button>
+    <h3>Your Wallet QR</h3>
 
-<script>
+    <img id="qr" width="120">
 
-let API = "https://gc-backend-tazz.onrender.com"; // 🔥 your backend
-let OWNER = "1454d2717559abd53c81fb39d2d1e7bf24c6842301e8e4b99439cee68fe9ba1e";
+    <p id="owner"></p>
 
-// ---------------- BALANCE ----------------
-function updateBalance() {
-    fetch(API + "/balance/" + OWNER)
-    .then(res => res.json())
-    .then(data => {
-        document.getElementById("balance").innerText = data.balance + " GC";
-    })
-    .catch(() => {
-        document.getElementById("balance").innerText = "Server Error";
-    });
-}
+    <button onclick="copyAddress()">Copy Address</button>
 
-// ---------------- SEND ----------------
-function send() {
-    let receiver = document.getElementById("receiver").value.trim();
-    let amount = parseInt(document.getElementById("amount").value);
+    <script>
 
-    if (!receiver || !amount) {
-        alert("Enter receiver & amount");
-        return;
-    }
+        const API = "https://gc-backend-tazz.onrender.com";
 
-    fetch(API + "/send", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({
-            sender: OWNER,
-            receiver: receiver,
-            amount: amount
-        })
-    })
-    .then(res => res.json())
-    .then(data => {
-        alert(data.msg);
-        updateBalance();
-    })
-    .catch(() => alert("Server error"));
-}
+        const OWNER = "1454d2717559abd53c81fb39d2d1e7bf24c6842301e8e4b99439cee68fe9ba1e";
 
-// ---------------- COPY ----------------
-function copyOwner() {
-    navigator.clipboard.writeText(OWNER);
-    alert("Copied");
-}
+        document.getElementById("owner").innerText = OWNER;
 
-// ---------------- PASTE ----------------
-function pasteReceiver() {
-    navigator.clipboard.readText().then(text => {
-        document.getElementById("receiver").value = text;
-        updateQR(text);
-    });
-}
+        // QR generate
+        document.getElementById("qr").src =
+            "https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=" + OWNER;
 
-// ---------------- QR ----------------
-function updateQR(data = OWNER) {
-    QRCode.toCanvas(document.getElementById("qrcode"), data);
-}
+        // Load Balance
+        async function loadBalance() {
+            try {
+                let res = await fetch(API + "/chain");
+                let data = await res.json();
 
-// ---------------- INIT ----------------
-document.getElementById("owner").innerText = OWNER;
-updateBalance();
-updateQR();
+                let balance = 0;
 
-</script>
+                data.forEach(block => {
+                    block.transactions.forEach(tx => {
+                        if (typeof tx === "object") {
+                            if (tx.receiver === OWNER) balance += tx.amount;
+                            if (tx.sender === OWNER) balance -= tx.amount;
+                        }
+                    });
+                });
+
+                document.getElementById("balance").innerText = balance + " GC";
+
+            } catch (e) {
+                document.getElementById("balance").innerText = "Server Error";
+                console.log(e);
+            }
+        }
+
+        // Send Transaction
+        async function send() {
+            let receiver = document.getElementById("receiver").value;
+            let amount = parseInt(document.getElementById("amount").value);
+
+            if (!receiver || !amount) {
+                alert("Enter receiver & amount");
+                return;
+            }
+
+            try {
+                let res = await fetch(API + "/transaction", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        sender: OWNER,
+                        receiver: receiver,
+                        amount: amount
+                    })
+                });
+
+                let data = await res.json();
+
+                alert("Transaction Successful");
+
+                loadBalance();
+
+            } catch (e) {
+                alert("Server Error");
+                console.log(e);
+            }
+        }
+
+        // Copy
+        function copyAddress() {
+            navigator.clipboard.writeText(OWNER);
+            alert("Address Copied");
+        }
+
+        // Paste
+        async function paste() {
+            let text = await navigator.clipboard.readText();
+            document.getElementById("receiver").value = text;
+        }
+
+        // Auto load
+        window.onload = loadBalance;
+
+    </script>
 
 </body>
 </html>
