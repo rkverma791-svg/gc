@@ -101,7 +101,7 @@
             }
         }
 
-        // Send Transaction
+        // Send Transaction (FIXED)
         async function send() {
             let receiver = document.getElementById("receiver").value;
             let amount = parseInt(document.getElementById("amount").value);
@@ -112,7 +112,7 @@
             }
 
             try {
-                let res = await fetch(API + "/transaction", {
+                let res = await fetch(API + "/send", {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json"
@@ -136,13 +136,13 @@
             }
         }
 
-        // Copy
+        // Copy Address
         function copyAddress() {
             navigator.clipboard.writeText(OWNER);
             alert("Address Copied");
         }
 
-        // Paste
+        // Paste Address
         async function paste() {
             let text = await navigator.clipboard.readText();
             document.getElementById("receiver").value = text;
